@@ -1,0 +1,32 @@
+# 26/12/2026: Ofício, loja de skills do Claude Code (contêiner oficio, /opt/oficio). Subdomínio próprio: criar o DNS e acrescentar o endereço na regra.
+http:
+  middlewares:
+    oficio-ratelimit:
+      rateLimit:
+        average: 30
+        period: 1s
+        burst: 80
+    oficio-envio:
+      buffering:
+        maxRequestBodyBytes: 7340032
+  routers:
+    https-oficio:
+      rule: "Host(`oficio.77-216-203-35.sslip.io`)"
+      service: oficio
+      entryPoints: [https]
+      priority: 100
+      middlewares: [compressao-estevam@file, oficio-ratelimit, oficio-envio]
+      tls:
+        certResolver: letsencrypt
+    http-oficio:
+      rule: "Host(`oficio.77-216-203-35.sslip.io`)"
+      service: oficio
+      entryPoints: [http]
+      priority: 100
+      middlewares: [redirect-to-https@file]
+  services:
+    oficio:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://oficio:3000/"
